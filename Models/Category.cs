@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 
+
 namespace HotelManagement.Api.Models;
 
 [Index("Name", Name = "UQ__Categori__737584F6F9818EAF", IsUnique = true)]
@@ -17,7 +18,7 @@ public partial class Category
 
     [Column(TypeName = "datetime")]
     public DateTime CreatedAt { get; set; }
-
+    
     [InverseProperty("Category")]
     public virtual ICollection<MenuItem> MenuItems { get; set; } = new List<MenuItem>();
 }

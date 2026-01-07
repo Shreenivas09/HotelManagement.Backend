@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace HotelManagement.Api.Models;
 
@@ -31,7 +32,7 @@ public partial class MenuItem
     [ForeignKey("CategoryId")]
     [InverseProperty("MenuItems")]
     public virtual Category Category { get; set; } = null!;
-
+    [JsonIgnore]
     [InverseProperty("MenuItem")]
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 }

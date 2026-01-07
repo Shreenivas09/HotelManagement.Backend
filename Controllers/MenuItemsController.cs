@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+﻿using HotelManagement.Api.Dtos;
+using HotelManagement.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using HotelManagement.Api.Models;
 
 namespace HotelManagement.Api.Controllers
 {
@@ -22,65 +18,61 @@ namespace HotelManagement.Api.Controllers
 
         // GET: api/MenuItems
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<MenuItem>>> GetMenuItems()
+        public async Task<ActionResult<IEnumerable<MenuItemReadDto>>> GetMenuItems()
         {
-            return await _context.MenuItems.ToListAsync();
-        }
-
-        // GET: api/MenuItems/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<MenuItem>> GetMenuItem(int id)
-        {
-            var menuItem = await _context.MenuItems.FindAsync(id);
-
-            if (menuItem == null)
-            {
-                return NotFound();
-            }
-
-            return menuItem;
-        }
-
-        // PUT: api/MenuItems/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [HttpPut("{id}")]
-        public async Task<IActionResult> PutMenuItem(int id, MenuItem menuItem)
-        {
-            if (id != menuItem.Id)
-            {
-                return BadRequest();
-            }
-
-            _context.Entry(menuItem).State = EntityState.Modified;
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!MenuItemExists(id))
+            var items = await _context.MenuItems
+                .Include(m => m.Category)
+                .Select(m => new MenuItemReadDto
                 {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+                    Id = m.Id,
+                    Name = m.Name,
+                    Price = m.Price,
+                    ImageUrl = m.ImageUrl,
+                    IsAvailable = m.IsAvailable,
+                    CategoryId = m.CategoryId,
+                    CategoryName = m.Category.Name
+                })
+                .ToListAsync();
 
-            return NoContent();
+            return Ok(items);
         }
 
         // POST: api/MenuItems
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<MenuItem>> PostMenuItem(MenuItem menuItem)
+        public async Task<IActionResult> PostMenuItem(MenuItemCreateDto dto)
         {
+            var menuItem = new MenuItem
+            {
+                Name = dto.Name,
+                Price = dto.Price,
+                ImageUrl = dto.ImageUrl,
+                CategoryId = dto.CategoryId,
+                IsAvailable = dto.IsAvailable,
+                CreatedAt = DateTime.Now
+            };
+
             _context.MenuItems.Add(menuItem);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction("GetMenuItem", new { id = menuItem.Id }, menuItem);
+            return Ok(menuItem.Id);
+        }
+
+        // PUT: api/MenuItems/5
+        [HttpPut("{id}")]
+        public async Task<IActionResult> PutMenuItem(int id, MenuItemCreateDto dto)
+        {
+            var menuItem = await _context.MenuItems.FindAsync(id);
+            if (menuItem == null)
+                return NotFound();
+
+            menuItem.Name = dto.Name;
+            menuItem.Price = dto.Price;
+            menuItem.ImageUrl = dto.ImageUrl;
+            menuItem.CategoryId = dto.CategoryId;
+            menuItem.IsAvailable = dto.IsAvailable;
+
+            await _context.SaveChangesAsync();
+            return NoContent();
         }
 
         // DELETE: api/MenuItems/5
@@ -89,19 +81,11 @@ namespace HotelManagement.Api.Controllers
         {
             var menuItem = await _context.MenuItems.FindAsync(id);
             if (menuItem == null)
-            {
                 return NotFound();
-            }
 
             _context.MenuItems.Remove(menuItem);
             await _context.SaveChangesAsync();
-
             return NoContent();
-        }
-
-        private bool MenuItemExists(int id)
-        {
-            return _context.MenuItems.Any(e => e.Id == id);
         }
     }
 }
